@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=none">
-    <title>Cosmic Canvas: Draw Your Planet</title>
+    <title>Cosmic Canvas: Planet Architect</title>
     <style>
         :root {
             --bg: #030712;
@@ -14,28 +14,30 @@
         }
 
         body {
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--bg);
-            background-image: radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 10px), radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 5px);
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 10px), 
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 5px);
             background-size: 550px 550px, 350px 350px;
             background-position: 0 0, 40px 60px;
             color: var(--text);
             margin: 0;
-            padding: 20px;
+            padding: 24px;
             display: flex;
             flex-direction: column;
             align-items: center;
             min-height: 100vh;
+            box-sizing: border-box;
         }
 
-        h1 { margin-bottom: 5px; color: var(--primary); font-size: 2.2rem; }
-        .subtitle { color: #9ca3af; margin-bottom: 20px; font-weight: 300; }
+        h1 { margin: 0 0 4px 0; color: var(--primary); font-size: 2.2rem; letter-spacing: -0.02em; }
+        .subtitle { color: #9ca3af; margin-bottom: 24px; font-weight: 400; font-size: 0.95rem; }
 
-        /* MAIN APP LAYOUT */
         #app-container {
             display: flex;
-            gap: 20px;
-            max-width: 1200px;
+            gap: 24px;
+            max-width: 1100px;
             width: 100%;
         }
 
@@ -46,101 +48,186 @@
             flex-direction: column;
             align-items: center;
             background: var(--panel);
-            padding: 20px;
+            padding: 24px;
             border-radius: 16px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            border: 1px solid #1f2937;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
         }
 
+        #viewport-container {
+            position: relative;
+            width: 450px;
+            height: 450px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Canvas Wrapper Clips the Planet Surface */
         #canvas-wrapper {
             position: relative;
-            width: 500px;
-            height: 500px;
+            width: 360px;
+            height: 360px;
             border-radius: 50%;
-            overflow: hidden; /* Clips drawing into a circle */
+            overflow: hidden;
             background: #000;
-            box-shadow: inset 0 0 30px rgba(0,0,0,0.7), 0 0 20px rgba(139, 92, 246, 0.3);
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
             cursor: crosshair;
-            margin-bottom: 15px;
+            z-index: 2;
         }
 
-        /* Background color tool is actually a canvas fill */
-        canvas {
-            display: block;
+        canvas { display: block; }
+
+        /* Overlays for 3D Shading & Atmosphere */
+        #shading-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.2) 0%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.85) 90%);
+            transition: opacity 0.3s;
+        }
+
+        #atmosphere-halo {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 370px; height: 370px;
+            border-radius: 50%;
+            pointer-events: none;
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.4);
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1;
+        }
+
+        #ring-overlay {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-18deg);
+            width: 520px; height: 120px;
+            border-radius: 50%;
+            border: 18px solid rgba(217, 119, 6, 0.4);
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.2), inset 0 0 15px rgba(251, 191, 36, 0.2);
+            pointer-events: none;
+            display: none;
+            z-index: 3;
         }
 
         /* TOOLBAR */
         #toolbar {
             width: 100%;
             display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
+            flex-direction: column;
+            gap: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #1f2937;
+        }
+
+        .tool-row {
+            display: flex;
+            align-items: center;
             justify-content: center;
-            padding: 10px 0;
-            border-top: 1px solid #374151;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         .tool {
-            width: 40px; height: 40px;
-            border-radius: 8px;
+            width: 34px; height: 34px;
+            border-radius: 50%;
             border: 2px solid #374151;
             cursor: pointer;
             transition: transform 0.1s, border-color 0.2s;
         }
-        .tool:hover { transform: scale(1.1); border-color: white; }
-        .tool.active { border-color: var(--primary); box-shadow: 0 0 10px var(--primary); }
-
-        #brush-size-slider {
-            width: 150px;
-            cursor: pointer;
-        }
+        .tool:hover { transform: scale(1.15); border-color: white; }
+        .tool.active { border-color: var(--primary); box-shadow: 0 0 12px var(--primary); }
 
         .control-btn {
-            background: var(--accent);
+            background: #1f2937;
             color: white;
-            border: none;
-            padding: 10px 20px;
+            border: 1px solid #374151;
+            padding: 8px 16px;
             border-radius: 8px;
             cursor: pointer;
             font-weight: 600;
-            transition: background 0.2s;
+            font-size: 0.9rem;
+            transition: background 0.2s, border-color 0.2s;
         }
-        .control-btn:hover { background: #4338ca; }
-        .control-btn#clear-btn { background: #b91c1c; }
-        .control-btn#clear-btn:hover { background: #991b1b; }
+        .control-btn:hover { background: #374151; border-color: #6b7280; }
 
-        /* ACTION PANEL */
+        /* SIDE PANEL */
         #action-panel {
             flex: 1;
             display: flex;
             flex-direction: column;
+            gap: 20px;
             background: var(--panel);
-            padding: 20px;
+            padding: 24px;
             border-radius: 16px;
+            border: 1px solid #1f2937;
             height: fit-content;
         }
 
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            margin-bottom: 20px;
+        .section-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #e5e7eb;
+            margin-bottom: 12px;
         }
-        label { margin-bottom: 8px; font-weight: 600; color: #d1d5db; }
+
+        .input-group { display: flex; flexDirection: column; }
+        label { margin-bottom: 8px; font-weight: 500; color: #9ca3af; font-size: 0.9rem; }
+        
         input[type="text"] {
             padding: 12px;
-            background: #1f2937;
+            background: #030712;
             border: 1px solid #374151;
             border-radius: 8px;
             color: var(--text);
             font-size: 1rem;
+            outline: none;
         }
+        input[type="text"]:focus { border-color: var(--primary); }
 
-        #action-buttons {
+        /* TOGGLE OPTIONS */
+        .option-toggle {
             display: flex;
-            flex-direction: column;
-            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #1f2937;
         }
+        .option-toggle span { font-size: 0.95rem; color: #d1d5db; }
 
-        .action-btn {
+        /* Custom Checkbox Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #374151;
+            transition: .3s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute; content: "";
+            height: 18px; width: 18px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .btn-download {
             width: 100%;
             padding: 14px;
             border-radius: 8px;
@@ -148,148 +235,150 @@
             font-weight: 700;
             cursor: pointer;
             border: none;
+            background: #059669;
+            color: white;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            transition: filter 0.2s;
+            gap: 8px;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 10px;
         }
-        .action-btn:hover { filter: brightness(1.1); }
-        .action-btn:active { transform: translateY(1px); }
+        .btn-download:hover { background: #10b981; }
+        .btn-download:active { transform: translateY(1px); }
 
-        .btn-download { background-color: #059669; color: white; }
-        .btn-share { background-color: var(--primary); color: white; }
-
-        /* GALLERY SECTION */
-        #gallery-section {
-            margin-top: 40px;
-            width: 100%;
-            max-width: 1200px;
-            display: none; /* Initially hidden until first share */
-        }
-        
-        #gallery-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 20px;
-            margin-top: 20px;
-        }
-
-        .gallery-item {
-            background: var(--panel);
-            border-radius: 12px;
-            padding: 15px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            transition: transform 0.2s;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-        }
-        .gallery-item:hover { transform: translateY(-5px); }
-        .gallery-item img {
-            width: 150px; height: 150px;
-            border-radius: 50%;
-            background: black;
-            box-shadow: 0 0 15px rgba(139, 92, 246, 0.2);
-            margin-bottom: 10px;
-        }
-        .gallery-item .planet-name { font-weight: bold; font-size: 1.1rem; }
-        .gallery-item .creator { font-size: 0.8rem; color: #9ca3af; }
-
-        @media (max-width: 900px) {
+        @media (max-width: 850px) {
             #app-container { flex-direction: column; align-items: center; }
-            #canvas-wrapper { width: 350px; height: 350px; }
-            #drawing-panel { width: 100%; box-sizing: border-box;}
+            #drawing-panel, #action-panel { width: 100%; box-sizing: border-box; }
+            #viewport-container { width: 340px; height: 340px; }
+            #canvas-wrapper { width: 280px; height: 280px; }
+            #ring-overlay { width: 380px; height: 90px; }
+            #atmosphere-halo { width: 290px; height: 290px; }
         }
     </style>
 </head>
 <body>
 
     <h1>Cosmic Canvas</h1>
-    <p class="subtitle">Draw your planet, give it a name, and send it into the void.</p>
+    <p class="subtitle">Architect your own custom world, apply orbital effects, and export as a PNG image.</p>
 
     <div id="app-container">
         <!-- Drawing Workspace -->
         <div id="drawing-panel">
-            <div id="canvas-wrapper">
-                <canvas id="planetCanvas" width="500" height="500"></canvas>
+            <div id="viewport-container">
+                <div id="atmosphere-halo"></div>
+                <div id="ring-overlay"></div>
+                <div id="canvas-wrapper">
+                    <canvas id="planetCanvas" width="400" height="400"></canvas>
+                    <div id="shading-overlay"></div>
+                </div>
             </div>
 
             <div id="toolbar">
-                <!-- Color Tools (Generated by JS) -->
-                <div id="color-palette" style="display: flex; gap: 5px; flex-wrap: wrap; justify-content: center;"></div>
+                <div class="tool-row" id="color-palette"></div>
                 
-                <!-- Brush Size Control -->
-                <input type="range" id="brush-size-slider" min="1" max="50" value="10">
-                <span id="brush-size-output" style="color:#d1d5db; width:30px">10px</span>
-                
-                <button class="control-btn" id="clear-btn">Reset</button>
+                <div class="tool-row">
+                    <label style="margin:0; font-size:0.85rem">Brush:</label>
+                    <input type="range" id="brush-size-slider" min="2" max="60" value="16" style="cursor:pointer">
+                    <span id="brush-size-output" style="color:#9ca3af; font-size:0.85rem; width:30px">16px</span>
+
+                    <button class="control-btn" id="undo-btn">↩️ Undo</button>
+                    <button class="control-btn" id="clear-btn">Reset Surface</button>
+                </div>
             </div>
         </div>
 
-        <!-- Action Panel: Name, Download, Share -->
+        <!-- Configuration & Download Panel -->
         <div id="action-panel">
-            <div class="input-group">
-                <label for="planetName">Name Your Discovery</label>
-                <input type="text" id="planetName" placeholder="e.g., Kepler-186f, New Terra..." maxlength="30">
+            <div>
+                <div class="section-title">Planet Details</div>
+                <div class="input-group">
+                    <label for="planetName">Name Your World</label>
+                    <input type="text" id="planetName" placeholder="e.g. Kepler-452b" maxlength="25">
+                </div>
             </div>
 
-            <div id="action-buttons">
-                <button class="action-btn btn-download" id="download-btn">
-                    📥 Download Image
-                </button>
-                <button class="action-btn btn-share" id="share-btn">
-                    🚀 Share to Galaxy
-                </button>
-            </div>
-            
-            <p style="color: #9ca3af; font-size: 0.85rem; margin-top: 15px; line-height: 1.4;">
-                <strong style="color:white">Note on Sharing:</strong> This is a simulation. "Shared" planets are saved 
-                <em style="color:#8b5cf6">only to your browser's memory</em> (`localStorage`). To create a public gallery 
-                shared with the world, a database server is required.
-            </p>
-        </div>
-    </div>
+            <div>
+                <div class="section-title">Visual Customization</div>
+                
+                <div class="option-toggle">
+                    <span>3D Sphere Lighting</span>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-shading" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
 
-    <!-- Gallery Section (Simulated online view) -->
-    <div id="gallery-section">
-        <h2>Your Galactic Discoveries</h2>
-        <div id="gallery-grid">
-            <!-- Items added here via JS -->
+                <div class="option-toggle">
+                    <span>Atmospheric Glow</span>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-atmosphere">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="option-toggle">
+                    <span>Planetary Ring</span>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-ring">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <button class="btn-download" id="download-btn">
+                📥 Download PNG Image
+            </button>
         </div>
     </div>
 
     <script>
-        // --- Setup and State ---
         const canvas = document.getElementById('planetCanvas');
         const ctx = canvas.getContext('2d');
         const brushSizeSlider = document.getElementById('brush-size-slider');
         const brushSizeOutput = document.getElementById('brush-size-output');
         const nameInput = document.getElementById('planetName');
-        const galleryGrid = document.getElementById('gallery-grid');
-        const gallerySection = document.getElementById('gallery-section');
+
+        // Layers
+        const shadingOverlay = document.getElementById('shading-overlay');
+        const atmosphereHalo = document.getElementById('atmosphere-halo');
+        const ringOverlay = document.getElementById('ring-overlay');
+
+        // Toggles
+        const toggleShading = document.getElementById('toggle-shading');
+        const toggleAtmosphere = document.getElementById('toggle-atmosphere');
+        const toggleRing = document.getElementById('toggle-ring');
 
         let isDrawing = false;
-        let activeColor = '#22c55e'; // Default Green
-        let currentBrushSize = 10;
+        let activeColor = '#22c55e';
+        let currentBrushSize = 16;
         let lastX = 0;
         let lastY = 0;
 
-        // Set initial background of canvas (within the circular border)
+        // Undo History Stack
+        let historyStack = [];
+        const MAX_HISTORY = 10;
+
+        function saveState() {
+            if (historyStack.length >= MAX_HISTORY) historyStack.shift();
+            historyStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+        }
+
         function initializeCanvas() {
-            ctx.fillStyle = "#000"; // Deep space base
+            ctx.fillStyle = "#030712"; 
             ctx.fillRect(0, 0, canvas.width, canvas.height);
+            saveState();
         }
         initializeCanvas();
 
-        // --- Color Palette Setup ---
+        // Color Palette Setup
         const colors = [
-            '#000000', '#FFFFFF', // Space & Ice
-            '#ef4444', '#f97316', '#eab308', // Red, Orange, Yellow (Vulcan)
-            '#22c55e', '#166534', // Bright/Dark Green (Life)
-            '#3b82f6', '#1e3a8a', '#22d3ee', // Blue, DarkBlue, Cyan (Oceans)
-            '#8b5cf6', '#d946ef', // Purple, Magenta (Alien vegetation)
-            '#78350f', '#a16207'  // Brown, Tan (Land/Dessert)
+            '#030712', '#ffffff', 
+            '#ef4444', '#f97316', '#eab308', 
+            '#22c55e', '#166534', 
+            '#3b82f6', '#1e3a8a', '#06b6d4', 
+            '#8b5cf6', '#d946ef', 
+            '#78350f', '#a16207'
         ];
 
         const paletteDiv = document.getElementById('color-palette');
@@ -297,22 +386,19 @@
             const tool = document.createElement('div');
             tool.className = 'tool';
             tool.style.backgroundColor = color;
-            if (index === 6) tool.classList.add('active'); // Set default active
+            if (index === 5) tool.classList.add('active');
             
             tool.addEventListener('click', () => {
-                // Remove active class from previous
                 document.querySelectorAll('.tool').forEach(t => t.classList.remove('active'));
-                // Set new active
                 tool.classList.add('active');
                 activeColor = color;
             });
             paletteDiv.appendChild(tool);
         });
 
-        // --- Drawing Logic ---
+        // Drawing Math
         function getMousePos(e) {
             const rect = canvas.getBoundingClientRect();
-            // Handle touch events
             if (e.touches) e = e.touches[0];
             return {
                 x: (e.clientX - rect.left) * (canvas.width / rect.width),
@@ -321,10 +407,11 @@
         }
 
         function startDrawing(e) {
+            saveState();
             isDrawing = true;
             const pos = getMousePos(e);
             [lastX, lastY] = [pos.x, pos.y];
-            draw(e); // Draw single dot on click
+            draw(e);
         }
 
         function draw(e) {
@@ -337,7 +424,7 @@
             
             ctx.strokeStyle = activeColor;
             ctx.lineWidth = currentBrushSize;
-            ctx.lineCap = 'round'; // Smooths line joins
+            ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             ctx.stroke();
             ctx.closePath();
@@ -347,122 +434,139 @@
 
         function stopDrawing() { isDrawing = false; }
 
-        // --- Core Application Logic: Download & Share ---
+        // Live Toggle Listeners
+        toggleShading.addEventListener('change', (e) => {
+            shadingOverlay.style.opacity = e.target.checked ? '1' : '0';
+        });
 
-        // Helper: Convert canvas (clipped) to data URL with background
-        function getPlanetImage() {
-            // Because the canvas itself is a square 500x500, we need to create
-            // a TEMPORARY canvas to capture only the circular "planet".
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = 500;
-            tempCanvas.height = 500;
-            const tempCtx = tempCanvas.getContext('2d');
+        toggleAtmosphere.addEventListener('change', (e) => {
+            atmosphereHalo.style.opacity = e.target.checked ? '1' : '0';
+        });
 
-            // 1. Create a circular mask on temp canvas
-            tempCtx.beginPath();
-            tempCtx.arc(250, 250, 250, 0, Math.PI * 2);
-            tempCtx.clip();
+        toggleRing.addEventListener('change', (e) => {
+            ringOverlay.style.display = e.target.checked ? 'block' : 'none';
+        });
 
-            // 2. Draw the actual drawn canvas image onto the clipped temp canvas
-            tempCtx.drawImage(canvas, 0, 0);
+        // Undo Logic
+        document.getElementById('undo-btn').addEventListener('click', () => {
+            if (historyStack.length > 1) {
+                historyStack.pop(); // Remove current state
+                const prevState = historyStack[historyStack.length - 1];
+                ctx.putImageData(prevState, 0, 0);
+            }
+        });
 
-            // 3. Return as a transparent PNG (showing only the circle)
-            return tempCanvas.toDataURL('image/png');
-        }
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            initializeCanvas();
+        });
 
-        // Action: Download
+        // Export/Download Composition Engine
         document.getElementById('download-btn').addEventListener('click', () => {
-            const name = nameInput.value || 'unnamed-planet';
-            const dataUrl = getPlanetImage();
+            const name = nameInput.value.trim() || 'Custom Planet';
             
+            // Create high-res export composite canvas (600x650 to fit planet + title)
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = 600;
+            exportCanvas.height = 650;
+            const expCtx = exportCanvas.getContext('2d');
+
+            const centerX = 300;
+            const centerY = 280;
+            const radius = 200;
+
+            // 1. Fill deep space background
+            expCtx.fillStyle = "#030712";
+            expCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+            // 2. Draw Atmosphere Glow (if enabled)
+            if (toggleAtmosphere.checked) {
+                expCtx.save();
+                const glow = expCtx.createRadialGradient(centerX, centerY, radius - 10, centerX, centerY, radius + 30);
+                glow.addColorStop(0, 'rgba(56, 189, 248, 0.5)');
+                glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                expCtx.fillStyle = glow;
+                expCtx.beginPath();
+                expCtx.arc(centerX, centerY, radius + 30, 0, Math.PI * 2);
+                expCtx.fill();
+                expCtx.restore();
+            }
+
+            // 3. Draw Back Portion of Planetary Ring (if enabled)
+            if (toggleRing.checked) {
+                expCtx.save();
+                expCtx.translate(centerX, centerY);
+                expCtx.rotate(-18 * Math.PI / 180);
+                expCtx.beginPath();
+                expCtx.ellipse(0, 0, 270, 60, 0, Math.PI, 2 * Math.PI); // Top arc (Behind)
+                expCtx.strokeStyle = 'rgba(217, 119, 6, 0.4)';
+                expCtx.lineWidth = 24;
+                expCtx.stroke();
+                expCtx.restore();
+            }
+
+            // 4. Draw Clipped Planet Surface
+            expCtx.save();
+            expCtx.beginPath();
+            expCtx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            expCtx.clip();
+            expCtx.drawImage(canvas, centerX - radius, centerY - radius, radius * 2, radius * 2);
+
+            // 5. Apply 3D Sphere Shading Overlay (if enabled)
+            if (toggleShading.checked) {
+                const shadow = expCtx.createRadialGradient(
+                    centerX - radius * 0.4, centerY - radius * 0.4, 0,
+                    centerX, centerY, radius
+                );
+                shadow.addColorStop(0, 'rgba(255, 255, 255, 0.15)');
+                shadow.addColorStop(0.5, 'rgba(0, 0, 0, 0)');
+                shadow.addColorStop(0.95, 'rgba(0, 0, 0, 0.85)');
+                expCtx.fillStyle = shadow;
+                expCtx.fill();
+            }
+            expCtx.restore();
+
+            // 6. Draw Front Portion of Planetary Ring (if enabled)
+            if (toggleRing.checked) {
+                expCtx.save();
+                expCtx.translate(centerX, centerY);
+                expCtx.rotate(-18 * Math.PI / 180);
+                expCtx.beginPath();
+                expCtx.ellipse(0, 0, 270, 60, 0, 0, Math.PI); // Bottom arc (In Front)
+                expCtx.strokeStyle = 'rgba(217, 119, 6, 0.4)';
+                expCtx.lineWidth = 24;
+                expCtx.stroke();
+                expCtx.restore();
+            }
+
+            // 7. Render Planet Name at Bottom
+            expCtx.fillStyle = "#8b5cf6";
+            expCtx.font = "bold 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+            expCtx.textAlign = "center";
+            expCtx.fillText(name, centerX, 580);
+
+            // Trigger Image File Download
             const link = document.createElement('a');
-            link.download = `${name}.png`;
-            link.href = dataUrl;
+            link.download = `${name.toLowerCase().replace(/\s+/g, '-')}-planet.png`;
+            link.href = exportCanvas.toDataURL('image/png');
             link.click();
         });
 
-        // Action: Share (Simulated)
-        document.getElementById('share-btn').addEventListener('click', () => {
-            const name = nameInput.value;
-            if (!name) {
-                alert("Please name your planet before sharing!");
-                return;
-            }
-            if (canvasIsEmpty()) {
-                alert("The planet is empty space! Please draw something first.");
-                return;
-            }
-
-            const imgData = getPlanetImage();
-
-            // Store in simulated gallery (LocalStorage)
-            savePlanetLocally(name, imgData);
-            loadLocalGallery();
-            
-            alert(`Discovery ' ${name} ' has been beamed to your database!`);
-        });
-
-        // Helper check for empty canvas
-        function canvasIsEmpty() {
-            const pixelBuffer = new Uint32Array(ctx.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
-            return !pixelBuffer.some(color => color !== 0xFF000000); // Check if any pixel is NOT pure solid black
-        }
-
-        // --- Gallery Management ---
-        const LS_KEY = 'my_discovered_planets';
-
-        function savePlanetLocally(name, img) {
-            let saved = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
-            // Add new discovery to front
-            saved.unshift({ name, img, timestamp: new Date().getTime() });
-            localStorage.setItem(LS_KEY, JSON.stringify(saved));
-        }
-
-        function loadLocalGallery() {
-            const saved = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
-            if (saved.length === 0) return;
-
-            gallerySection.style.display = 'block';
-            galleryGrid.innerHTML = ''; // Clear current view
-
-            saved.forEach(planet => {
-                const item = document.createElement('div');
-                item.className = 'gallery-item';
-                item.innerHTML = `
-                    <img src="${planet.img}" alt="${planet.name}">
-                    <div class="planet-name">${planet.name}</div>
-                    <div class="creator">Discovered by You</div>
-                `;
-                galleryGrid.appendChild(item);
-            });
-        }
-
-        // --- Event Listeners & Initialization ---
-        
-        // Mouse Controls
+        // Event Listeners
         canvas.addEventListener('mousedown', startDrawing);
         window.addEventListener('mousemove', draw);
         window.addEventListener('mouseup', stopDrawing);
 
-        // Touch Controls (Mobile)
         canvas.addEventListener('touchstart', startDrawing);
         window.addEventListener('touchmove', (e) => {
-            if(isDrawing) e.preventDefault(); // Prevent page scrolling while drawing
+            if (isDrawing) e.preventDefault();
             draw(e);
         });
         window.addEventListener('touchend', stopDrawing);
 
-        // UI Controls
         brushSizeSlider.addEventListener('input', (e) => {
             currentBrushSize = e.target.value;
             brushSizeOutput.innerText = currentBrushSize + 'px';
         });
-
-        document.getElementById('clear-btn').addEventListener('click', initializeCanvas);
-
-        // Startup: Load any planets already saved locally
-        loadLocalGallery();
-
     </script>
 </body>
 </html>
