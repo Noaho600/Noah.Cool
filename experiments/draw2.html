@@ -1,218 +1,468 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Draw a Planet</title>
-  <style>
-    body {
-      font-family: sans-serif;
-      text-align: center;
-      background: #f0f0f0;
-      margin: 0;
-      padding: 20px;
-    }
-    h1 {
-      margin-top: 10px;
-    }
-    #ui {
-      margin: 10px auto;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-    }
-    canvas {
-      background: white;
-      border-radius: 30px;
-      box-shadow: 0 0 10px rgba(0,0,0,0.2);
-    }
-    select, button, input[type="color"], input[type="text"] {
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid #ccc;
-      font-size: 14px;
-    }
-    #planetName {
-      font-size: 1.2rem;
-      margin: 10px 0;
-    }
-    #share-buttons a {
-      margin: 0 5px;
-      text-decoration: none;
-      font-size: 20px;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=none">
+    <title>Cosmic Canvas: Draw Your Planet</title>
+    <style>
+        :root {
+            --bg: #030712;
+            --text: #f3f4f6;
+            --primary: #8b5cf6;
+            --panel: #111827;
+            --accent: #312e81;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            background-image: radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 10px), radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 5px);
+            background-size: 550px 550px, 350px 350px;
+            background-position: 0 0, 40px 60px;
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 { margin-bottom: 5px; color: var(--primary); font-size: 2.2rem; }
+        .subtitle { color: #9ca3af; margin-bottom: 20px; font-weight: 300; }
+
+        /* MAIN APP LAYOUT */
+        #app-container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        /* DRAWING SECTION */
+        #drawing-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: var(--panel);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        }
+
+        #canvas-wrapper {
+            position: relative;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            overflow: hidden; /* Clips drawing into a circle */
+            background: #000;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.7), 0 0 20px rgba(139, 92, 246, 0.3);
+            cursor: crosshair;
+            margin-bottom: 15px;
+        }
+
+        /* Background color tool is actually a canvas fill */
+        canvas {
+            display: block;
+        }
+
+        /* TOOLBAR */
+        #toolbar {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            padding: 10px 0;
+            border-top: 1px solid #374151;
+        }
+
+        .tool {
+            width: 40px; height: 40px;
+            border-radius: 8px;
+            border: 2px solid #374151;
+            cursor: pointer;
+            transition: transform 0.1s, border-color 0.2s;
+        }
+        .tool:hover { transform: scale(1.1); border-color: white; }
+        .tool.active { border-color: var(--primary); box-shadow: 0 0 10px var(--primary); }
+
+        #brush-size-slider {
+            width: 150px;
+            cursor: pointer;
+        }
+
+        .control-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .control-btn:hover { background: #4338ca; }
+        .control-btn#clear-btn { background: #b91c1c; }
+        .control-btn#clear-btn:hover { background: #991b1b; }
+
+        /* ACTION PANEL */
+        #action-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--panel);
+            padding: 20px;
+            border-radius: 16px;
+            height: fit-content;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 20px;
+        }
+        label { margin-bottom: 8px; font-weight: 600; color: #d1d5db; }
+        input[type="text"] {
+            padding: 12px;
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        #action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: filter 0.2s;
+        }
+        .action-btn:hover { filter: brightness(1.1); }
+        .action-btn:active { transform: translateY(1px); }
+
+        .btn-download { background-color: #059669; color: white; }
+        .btn-share { background-color: var(--primary); color: white; }
+
+        /* GALLERY SECTION */
+        #gallery-section {
+            margin-top: 40px;
+            width: 100%;
+            max-width: 1200px;
+            display: none; /* Initially hidden until first share */
+        }
+        
+        #gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .gallery-item {
+            background: var(--panel);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+        .gallery-item:hover { transform: translateY(-5px); }
+        .gallery-item img {
+            width: 150px; height: 150px;
+            border-radius: 50%;
+            background: black;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.2);
+            margin-bottom: 10px;
+        }
+        .gallery-item .planet-name { font-weight: bold; font-size: 1.1rem; }
+        .gallery-item .creator { font-size: 0.8rem; color: #9ca3af; }
+
+        @media (max-width: 900px) {
+            #app-container { flex-direction: column; align-items: center; }
+            #canvas-wrapper { width: 350px; height: 350px; }
+            #drawing-panel { width: 100%; box-sizing: border-box;}
+        }
+    </style>
 </head>
 <body>
-  <h1>🌍 Draw a Planet</h1>
 
-  <div id="planetName">Name: <span id="planetNameDisplay">My Planet</span></div>
-  <input type="text" id="nameInput" placeholder="Enter planet name" />
-  <button onclick="renamePlanet()">Rename</button>
+    <h1>Cosmic Canvas</h1>
+    <p class="subtitle">Draw your planet, give it a name, and send it into the void.</p>
 
-  <div id="ui">
-    <select id="stampSelect">
-      <option value="">🛠️ Stamps</option>
-      <option value="🌲">Tree</option>
-      <option value="☁️">Cloud</option>
-      <option value="💧">Water</option>
-      <option value="🏠">House</option>
-      <option value="🛰️">Satellite</option>
-    </select>
-    <input type="color" id="colorPicker" />
-    <select id="backgroundStyle">
-      <option value="#f0f0f0">Default</option>
-      <option value="#000000">Space</option>
-      <option value="#87CEEB">Sky Blue</option>
-      <option value="#ffd700">Gold</option>
-    </select>
-    <button onclick="toggleRings()">💍 Toggle Rings</button>
-    <button onclick="undo()">↩️ Undo</button>
-    <button onclick="redo()">↪️ Redo</button>
-    <button onclick="resetCanvas()">🗑️ Reset</button>
-    <button onclick="download()">💾 Download</button>
-  </div>
+    <div id="app-container">
+        <!-- Drawing Workspace -->
+        <div id="drawing-panel">
+            <div id="canvas-wrapper">
+                <canvas id="planetCanvas" width="500" height="500"></canvas>
+            </div>
 
-  <canvas id="planetCanvas" width="500" height="500"></canvas>
+            <div id="toolbar">
+                <!-- Color Tools (Generated by JS) -->
+                <div id="color-palette" style="display: flex; gap: 5px; flex-wrap: wrap; justify-content: center;"></div>
+                
+                <!-- Brush Size Control -->
+                <input type="range" id="brush-size-slider" min="1" max="50" value="10">
+                <span id="brush-size-output" style="color:#d1d5db; width:30px">10px</span>
+                
+                <button class="control-btn" id="clear-btn">Reset</button>
+            </div>
+        </div>
 
-  <div id="share-buttons">
-    <p>🔗 Share Your Planet:</p>
-    <a id="shareX" target="_blank">🐦 X</a>
-    <a id="shareFB" target="_blank">📘 Facebook</a>
-  </div>
+        <!-- Action Panel: Name, Download, Share -->
+        <div id="action-panel">
+            <div class="input-group">
+                <label for="planetName">Name Your Discovery</label>
+                <input type="text" id="planetName" placeholder="e.g., Kepler-186f, New Terra..." maxlength="30">
+            </div>
 
-  <script>
-    const canvas = document.getElementById("planetCanvas");
-    const ctx = canvas.getContext("2d");
-    let drawing = false;
-    let currentColor = "#000000";
-    let history = [];
-    let future = [];
-    let stamp = '';
-    let planetName = "My Planet";
-    let showRings = false;
+            <div id="action-buttons">
+                <button class="action-btn btn-download" id="download-btn">
+                    📥 Download Image
+                </button>
+                <button class="action-btn btn-share" id="share-btn">
+                    🚀 Share to Galaxy
+                </button>
+            </div>
+            
+            <p style="color: #9ca3af; font-size: 0.85rem; margin-top: 15px; line-height: 1.4;">
+                <strong style="color:white">Note on Sharing:</strong> This is a simulation. "Shared" planets are saved 
+                <em style="color:#8b5cf6">only to your browser's memory</em> (`localStorage`). To create a public gallery 
+                shared with the world, a database server is required.
+            </p>
+        </div>
+    </div>
 
-    function drawPlanet() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = currentColor;
-      ctx.beginPath();
-      ctx.arc(250, 250, 150, 0, Math.PI * 2);
-      ctx.fill();
+    <!-- Gallery Section (Simulated online view) -->
+    <div id="gallery-section">
+        <h2>Your Galactic Discoveries</h2>
+        <div id="gallery-grid">
+            <!-- Items added here via JS -->
+        </div>
+    </div>
 
-      if (showRings) {
-        ctx.strokeStyle = "#aaa";
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.ellipse(250, 250, 180, 60, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
+    <script>
+        // --- Setup and State ---
+        const canvas = document.getElementById('planetCanvas');
+        const ctx = canvas.getContext('2d');
+        const brushSizeSlider = document.getElementById('brush-size-slider');
+        const brushSizeOutput = document.getElementById('brush-size-output');
+        const nameInput = document.getElementById('planetName');
+        const galleryGrid = document.getElementById('gallery-grid');
+        const gallerySection = document.getElementById('gallery-section');
 
-    function saveState() {
-      history.push(canvas.toDataURL());
-      if (history.length > 50) history.shift();
-    }
+        let isDrawing = false;
+        let activeColor = '#22c55e'; // Default Green
+        let currentBrushSize = 10;
+        let lastX = 0;
+        let lastY = 0;
 
-    function undo() {
-      if (history.length > 0) {
-        future.push(canvas.toDataURL());
-        let img = new Image();
-        img.onload = () => ctx.drawImage(img, 0, 0);
-        img.src = history.pop();
-      }
-    }
+        // Set initial background of canvas (within the circular border)
+        function initializeCanvas() {
+            ctx.fillStyle = "#000"; // Deep space base
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        initializeCanvas();
 
-    function redo() {
-      if (future.length > 0) {
-        history.push(canvas.toDataURL());
-        let img = new Image();
-        img.onload = () => ctx.drawImage(img, 0, 0);
-        img.src = future.pop();
-      }
-    }
+        // --- Color Palette Setup ---
+        const colors = [
+            '#000000', '#FFFFFF', // Space & Ice
+            '#ef4444', '#f97316', '#eab308', // Red, Orange, Yellow (Vulcan)
+            '#22c55e', '#166534', // Bright/Dark Green (Life)
+            '#3b82f6', '#1e3a8a', '#22d3ee', // Blue, DarkBlue, Cyan (Oceans)
+            '#8b5cf6', '#d946ef', // Purple, Magenta (Alien vegetation)
+            '#78350f', '#a16207'  // Brown, Tan (Land/Dessert)
+        ];
 
-    function resetCanvas() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawPlanet();
-    }
+        const paletteDiv = document.getElementById('color-palette');
+        colors.forEach((color, index) => {
+            const tool = document.createElement('div');
+            tool.className = 'tool';
+            tool.style.backgroundColor = color;
+            if (index === 6) tool.classList.add('active'); // Set default active
+            
+            tool.addEventListener('click', () => {
+                // Remove active class from previous
+                document.querySelectorAll('.tool').forEach(t => t.classList.remove('active'));
+                // Set new active
+                tool.classList.add('active');
+                activeColor = color;
+            });
+            paletteDiv.appendChild(tool);
+        });
 
-    function toggleRings() {
-      showRings = !showRings;
-      drawPlanet();
-    }
+        // --- Drawing Logic ---
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            // Handle touch events
+            if (e.touches) e = e.touches[0];
+            return {
+                x: (e.clientX - rect.left) * (canvas.width / rect.width),
+                y: (e.clientY - rect.top) * (canvas.height / rect.height)
+            };
+        }
 
-    function download() {
-      const link = document.createElement("a");
-      link.download = `${planetName}.png`;
-      link.href = canvas.toDataURL();
-      link.click();
-    }
+        function startDrawing(e) {
+            isDrawing = true;
+            const pos = getMousePos(e);
+            [lastX, lastY] = [pos.x, pos.y];
+            draw(e); // Draw single dot on click
+        }
 
-    function renamePlanet() {
-      const input = document.getElementById("nameInput");
-      if (input.value.trim()) {
-        planetName = input.value.trim();
-        document.getElementById("planetNameDisplay").textContent = planetName;
-        updateShareLinks();
-      }
-    }
+        function draw(e) {
+            if (!isDrawing) return;
+            const pos = getMousePos(e);
+            
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(pos.x, pos.y);
+            
+            ctx.strokeStyle = activeColor;
+            ctx.lineWidth = currentBrushSize;
+            ctx.lineCap = 'round'; // Smooths line joins
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            ctx.closePath();
 
-    function updateShareLinks() {
-      const planetURL = encodeURIComponent(window.location.href);
-      const text = encodeURIComponent(`Check out my planet "${planetName}"!`);
-      document.getElementById("shareX").href = `https://twitter.com/intent/tweet?text=${text}&url=${planetURL}`;
-      document.getElementById("shareFB").href = `https://www.facebook.com/sharer/sharer.php?u=${planetURL}`;
-    }
+            [lastX, lastY] = [pos.x, pos.y];
+        }
 
-    // Event handlers
-    canvas.addEventListener("mousedown", (e) => {
-      drawing = !stamp;
-      if (stamp) {
-        const rect = canvas.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        ctx.font = "30px serif";
-        ctx.fillText(stamp, x - 15, y + 10);
-        saveState();
-        stamp = '';
-        document.getElementById("stampSelect").value = '';
-      }
-    });
+        function stopDrawing() { isDrawing = false; }
 
-    canvas.addEventListener("mousemove", (e) => {
-      if (!drawing) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      ctx.fillStyle = currentColor;
-      ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
-      ctx.fill();
-    });
+        // --- Core Application Logic: Download & Share ---
 
-    canvas.addEventListener("mouseup", () => {
-      if (drawing) saveState();
-      drawing = false;
-    });
+        // Helper: Convert canvas (clipped) to data URL with background
+        function getPlanetImage() {
+            // Because the canvas itself is a square 500x500, we need to create
+            // a TEMPORARY canvas to capture only the circular "planet".
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 500;
+            tempCanvas.height = 500;
+            const tempCtx = tempCanvas.getContext('2d');
 
-    document.getElementById("colorPicker").addEventListener("change", (e) => {
-      currentColor = e.target.value;
-    });
+            // 1. Create a circular mask on temp canvas
+            tempCtx.beginPath();
+            tempCtx.arc(250, 250, 250, 0, Math.PI * 2);
+            tempCtx.clip();
 
-    document.getElementById("backgroundStyle").addEventListener("change", (e) => {
-      document.body.style.background = e.target.value;
-    });
+            // 2. Draw the actual drawn canvas image onto the clipped temp canvas
+            tempCtx.drawImage(canvas, 0, 0);
 
-    document.getElementById("stampSelect").addEventListener("change", (e) => {
-      stamp = e.target.value;
-    });
+            // 3. Return as a transparent PNG (showing only the circle)
+            return tempCanvas.toDataURL('image/png');
+        }
 
-    // Initialize
-    currentColor = "#66ccff";
-    drawPlanet();
-    saveState();
-    updateShareLinks();
-  </script>
+        // Action: Download
+        document.getElementById('download-btn').addEventListener('click', () => {
+            const name = nameInput.value || 'unnamed-planet';
+            const dataUrl = getPlanetImage();
+            
+            const link = document.createElement('a');
+            link.download = `${name}.png`;
+            link.href = dataUrl;
+            link.click();
+        });
+
+        // Action: Share (Simulated)
+        document.getElementById('share-btn').addEventListener('click', () => {
+            const name = nameInput.value;
+            if (!name) {
+                alert("Please name your planet before sharing!");
+                return;
+            }
+            if (canvasIsEmpty()) {
+                alert("The planet is empty space! Please draw something first.");
+                return;
+            }
+
+            const imgData = getPlanetImage();
+
+            // Store in simulated gallery (LocalStorage)
+            savePlanetLocally(name, imgData);
+            loadLocalGallery();
+            
+            alert(`Discovery ' ${name} ' has been beamed to your database!`);
+        });
+
+        // Helper check for empty canvas
+        function canvasIsEmpty() {
+            const pixelBuffer = new Uint32Array(ctx.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
+            return !pixelBuffer.some(color => color !== 0xFF000000); // Check if any pixel is NOT pure solid black
+        }
+
+        // --- Gallery Management ---
+        const LS_KEY = 'my_discovered_planets';
+
+        function savePlanetLocally(name, img) {
+            let saved = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+            // Add new discovery to front
+            saved.unshift({ name, img, timestamp: new Date().getTime() });
+            localStorage.setItem(LS_KEY, JSON.stringify(saved));
+        }
+
+        function loadLocalGallery() {
+            const saved = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+            if (saved.length === 0) return;
+
+            gallerySection.style.display = 'block';
+            galleryGrid.innerHTML = ''; // Clear current view
+
+            saved.forEach(planet => {
+                const item = document.createElement('div');
+                item.className = 'gallery-item';
+                item.innerHTML = `
+                    <img src="${planet.img}" alt="${planet.name}">
+                    <div class="planet-name">${planet.name}</div>
+                    <div class="creator">Discovered by You</div>
+                `;
+                galleryGrid.appendChild(item);
+            });
+        }
+
+        // --- Event Listeners & Initialization ---
+        
+        // Mouse Controls
+        canvas.addEventListener('mousedown', startDrawing);
+        window.addEventListener('mousemove', draw);
+        window.addEventListener('mouseup', stopDrawing);
+
+        // Touch Controls (Mobile)
+        canvas.addEventListener('touchstart', startDrawing);
+        window.addEventListener('touchmove', (e) => {
+            if(isDrawing) e.preventDefault(); // Prevent page scrolling while drawing
+            draw(e);
+        });
+        window.addEventListener('touchend', stopDrawing);
+
+        // UI Controls
+        brushSizeSlider.addEventListener('input', (e) => {
+            currentBrushSize = e.target.value;
+            brushSizeOutput.innerText = currentBrushSize + 'px';
+        });
+
+        document.getElementById('clear-btn').addEventListener('click', initializeCanvas);
+
+        // Startup: Load any planets already saved locally
+        loadLocalGallery();
+
+    </script>
 </body>
 </html>
