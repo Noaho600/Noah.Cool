@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Draw a Perfect Circle</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    header {
+      position: absolute;
+      top: 24px;
+      text-align: center;
+    }
+    h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.025em; }
+    p.subtitle { color: #94a3b8; font-size: 0.95rem; margin-top: 4px; }
+    #canvas-container {
+      position: relative;
+      width: 500px;
+      height: 500px;
+    }
+    canvas {
+      background: #1e293b;
+      border-radius: 50%;
+      cursor: crosshair;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+    #center-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      background: #38bdf8;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      box-shadow: 0 0 12px #38bdf8;
+    }
+    #score-overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+      display: none;
+    }
+    .score-val {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    .score-msg {
+      font-size: 1.1rem;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px 24px;
+      background: #0284c7;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Draw a Perfect Circle</h1>
+    <p class="subtitle">Click and drag around the center dot in one smooth loop</p>
+  </header>
+
+  <div id="canvas-container">
+    <canvas id="paint" width="500" height="500"></canvas>
+    <div id="center-dot"></div>
+    <div id="score-overlay">
+      <div class="score-val" id="score-text">0.0%</div>
+      <div class="score-msg" id="score-msg">Nice try!</div>
+      <button id="reset-btn" style="pointer-events: auto;">Try Again</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('paint');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('score-overlay');
+    const scoreText = document.getElementById('score-text');
+    const scoreMsg = document.getElementById('score-msg');
+    const resetBtn = document.getElementById('reset-btn');
+
+    const center = { x: 250, y: 250 };
+    let points = [];
+    let isDrawing = false;
+
+    function startDrawing(e) {
+      if (overlay.style.display === 'block') return;
+      isDrawing = true;
+      points = [];
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      addPoint(e);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      addPoint(e);
+
+      // Render line
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.beginPath();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      for (let i = 0; i < points.length; i++) {
+        if (i === 0) ctx.moveTo(points[i].x, points[i].y);
+        else ctx.lineTo(points[i].x, points[i].y);
+      }
+      ctx.stroke();
+    }
+
+    function stopDrawing() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      if (points.length < 20) return; // Too short
+
+      calculateScore();
+    }
+
+    function addPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX || e.touches[0].clientX) - rect.left;
+      const y = (e.clientY || e.touches[0].clientY) - rect.top;
+      points.push({ x, y });
+    }
+
+    function calculateScore() {
+      // 1. Calculate average radius from center
+      const radii = points.map(p => Math.hypot(p.x - center.x, p.y - center.y));
+      const avgRadius = radii.reduce((a, b) => a + b, 0) / radii.length;
+
+      // 2. Measure standard deviation of radius (how wobble-free it is)
+      const variance = radii.reduce((a, r) => a + Math.pow(r - avgRadius, 2), 0) / radii.length;
+      const stdDev = Math.sqrt(variance);
+
+      // 3. Measure closure gap (distance between start and end point)
+      const start = points[0];
+      const end = points[points.length - 1];
+      const gap = Math.hypot(start.x - end.x, start.y - end.y);
+
+      // Calculate overall score
+      const radiusDeduction = (stdDev / avgRadius) * 100;
+      const gapDeduction = (gap / avgRadius) * 50;
+      
+      let finalScore = 100 - (radiusDeduction * 2.5 + gapDeduction * 0.5);
+      finalScore = Math.max(0, Math.min(99.9, finalScore));
+
+      // Display results
+      scoreText.innerText = finalScore.toFixed(1) + '%';
+      if (finalScore > 90) scoreMsg.innerText = '🎯 Unbelievable precision!';
+      else if (finalScore > 75) scoreMsg.innerText = '👍 Solid effort!';
+      else scoreMsg.innerText = '🥔 Looks a bit lumpy!';
+
+      overlay.style.display = 'block';
+    }
+
+    // Event Listeners
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    window.addEventListener('mouseup', stopDrawing);
+
+    canvas.addEventListener('touchstart', startDrawing);
+    canvas.addEventListener('touchmove', draw);
+    window.addEventListener('touchend', stopDrawing);
+
+    resetBtn.addEventListener('click', () => {
+      overlay.style.display = 'none';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      points = [];
+    });
+  </script>
+</body>
+</html>
