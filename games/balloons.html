@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pop the Balloons • Noah.Cool</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:#f4f7fb;
+  color:#15171a;
+  overflow:hidden;
+}
+
+header{
+  height:72px;
+  background:white;
+  border-bottom:1px solid #e7eaf0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 24px;
+  position:relative;
+  z-index:50;
+}
+
+.logo{
+  font-size:20px;
+  font-weight:800;
+}
+
+.stats{
+  display:flex;
+  gap:22px;
+  align-items:center;
+}
+
+.stat{
+  text-align:center;
+  font-size:12px;
+  color:#777;
+}
+
+.stat b{
+  display:block;
+  font-size:18px;
+  color:#111;
+}
+
+#game{
+  position:relative;
+  height:calc(100vh - 72px);
+  overflow:hidden;
+  transition:background .5s;
+}
+
+/* =========================
+   BACKGROUNDS
+========================= */
+
+.classic{
+  background:
+    linear-gradient(#aee4ff 0%,#e8f8ff 72%,#d4f2ce 72%);
+}
+
+.blitz{
+  background:
+    radial-gradient(circle at center,#7b5cff,#211744 75%);
+  color:white;
+}
+
+.endless{
+  background:
+    linear-gradient(#16203d 0%,#26365e 65%,#111827 65%);
+  color:white;
+}
+
+.precision{
+  background:
+    radial-gradient(circle,#e8edf5,#aeb9ca);
+}
+
+/* =========================
+   CLOUDS
+========================= */
+
+.cloud{
+  position:absolute;
+  font-size:55px;
+  opacity:.65;
+  animation:cloudMove linear infinite;
+  pointer-events:none;
+}
+
+.cloud1{
+  top:50px;
+  left:-120px;
+  animation-duration:35s;
+}
+
+.cloud2{
+  top:180px;
+  left:-300px;
+  animation-duration:50s;
+}
+
+@keyframes cloudMove{
+  to{transform:translateX(130vw)}
+}
+
+/* =========================
+   START SCREEN
+========================= */
+
+.overlay{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:40;
+}
+
+.card{
+  width:min(760px,92%);
+  background:rgba(255,255,255,.96);
+  border-radius:28px;
+  padding:35px;
+  text-align:center;
+  box-shadow:0 25px 70px rgba(0,0,0,.18);
+}
+
+.card h1{
+  font-size:44px;
+  margin:0 0 8px;
+}
+
+.card p{
+  color:#666;
+  margin:0 0 28px;
+}
+
+.modes{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:14px;
+}
+
+.mode{
+  background:#f5f7fb;
+  border:1px solid #e6e9ef;
+  border-radius:18px;
+  padding:20px;
+  text-align:left;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.mode:hover{
+  transform:translateY(-3px);
+  background:#eef5ff;
+  border-color:#b8d6ff;
+}
+
+.mode strong{
+  font-size:18px;
+}
+
+.mode small{
+  display:block;
+  margin-top:5px;
+  color:#777;
+}
+
+/* =========================
+   BALLOONS
+========================= */
+
+.balloon{
+  position:absolute;
+  width:64px;
+  height:76px;
+  border-radius:50% 50% 45% 45%;
+  cursor:pointer;
+  z-index:10;
+  user-select:none;
+  box-shadow:inset -9px -11px 15px rgba(0,0,0,.13);
+  animation:float linear forwards;
+}
+
+.balloon::after{
+  content:"";
+  position:absolute;
+  width:2px;
+  height:45px;
+  background:rgba(0,0,0,.22);
+  top:74px;
+  left:50%;
+}
+
+.normal{
+  background:#ff5d72;
+}
+
+.gold{
+  background:#ffd43b;
+  box-shadow:0 0 25px rgba(255,205,40,.9),
+             inset -9px -11px 15px rgba(0,0,0,.12);
+}
+
+.bomb{
+  background:#252b33;
+}
+
+.heart{
+  background:#ff7190;
+}
+
+.speed{
+  background:#46b9ff;
+  box-shadow:0 0 20px #46b9ff;
+}
+
+.freeze{
+  background:#8bdcff;
+  box-shadow:0 0 20px #8bdcff;
+}
+
+.rainbow{
+  background:linear-gradient(
+    135deg,
+    #ff4d6d,
+    #ffca3a,
+    #52b788,
+    #4dabf7,
+    #9b5de5
+  );
+  box-shadow:0 0 25px rgba(255,255,255,.9);
+}
+
+.secret{
+  background:linear-gradient(135deg,#111,#444);
+  box-shadow:0 0 30px #fff;
+}
+
+@keyframes float{
+  from{
+    transform:translateY(110vh) rotate(-6deg);
+  }
+
+  to{
+    transform:translateY(-150px) rotate(6deg);
+  }
+}
+
+.pop{
+  animation:pop .18s ease-out forwards!important;
+}
+
+@keyframes pop{
+  to{
+    transform:scale(1.7);
+    opacity:0;
+  }
+}
+
+/* =========================
+   COMBO
+========================= */
+
+#combo{
+  position:absolute;
+  top:20px;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:20px;
+  font-weight:800;
+  z-index:20;
+  pointer-events:none;
+}
+
+.comboHot{
+  animation:comboPulse .25s;
+}
+
+@keyframes comboPulse{
+  50%{transform:translateX(-50%) scale(1.25)}
+}
+
+/* =========================
+   FEVER
+========================= */
+
+#feverBar{
+  position:absolute;
+  top:58px;
+  left:50%;
+  transform:translateX(-50%);
+  width:220px;
+  height:9px;
+  background:rgba(255,255,255,.45);
+  border-radius:20px;
+  overflow:hidden;
+  z-index:20;
+}
+
+#feverFill{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#ff8c00,#ff2d55,#9b5de5);
+  transition:.2s;
+}
+
+#feverText{
+  position:absolute;
+  top:80px;
+  left:50%;
+  transform:translateX(-50%);
+  font-weight:900;
+  font-size:18px;
+  opacity:0;
+  z-index:20;
+  pointer-events:none;
+}
+
+.feverMode #feverText{
+  opacity:1;
+  animation:feverPulse .4s infinite alternate;
+}
+
+.feverMode #game{
+  animation:feverBackground .5s infinite alternate;
+}
+
+@keyframes feverPulse{
+  from{transform:translateX(-50%) scale(1)}
+  to{transform:translateX(-50%) scale(1.15)}
+}
+
+@keyframes feverBackground{
+  from{filter:saturate(1)}
+  to{filter:saturate(1.5)}
+}
+
+/* =========================
+   MESSAGE
+========================= */
+
+#message{
+  position:absolute;
+  left:50%;
+  top:45%;
+  transform:translate(-50%,-50%);
+  font-size:32px;
+  font-weight:900;
+  pointer-events:none;
+  z-index:30;
+  opacity:0;
+}
+
+.messageShow{
+  animation:message .7s ease-out;
+}
+
+@keyframes message{
+  0%{
+    opacity:1;
+    transform:translate(-50%,-50%) scale(.7);
+  }
+
+  100%{
+    opacity:0;
+    transform:translate(-50%,-110%) scale(1.15);
+  }
+}
+
+/* =========================
+   END SCREEN
+========================= */
+
+#endScreen{
+  display:none;
+}
+
+.finalScore{
+  font-size:60px;
+  font-weight:900;
+  color:#087cff;
+  margin:15px;
+}
+
+button{
+  border:0;
+  background:#087cff;
+  color:white;
+  padding:13px 22px;
+  border-radius:13px;
+  font-size:16px;
+  font-weight:700;
+  cursor:pointer;
+  transition:.15s;
+}
+
+button:hover{
+  transform:translateY(-2px);
+  background:#0069dc;
+}
+
+.secondary{
+  margin-top:10px;
+  background:#edf1f6;
+  color:#222;
+}
+
+@media(max-width:650px){
+
+  header{
+    padding:0 14px;
+  }
+
+  .logo{
+    font-size:16px;
+  }
+
+  .stats{
+    gap:8px;
+  }
+
+  .stat:nth-child(3){
+    display:none;
+  }
+
+  .card h1{
+    font-size:32px;
+  }
+
+  .modes{
+    grid-template-columns:1fr;
+  }
+
+  .balloon{
+    width:55px;
+    height:66px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+
+  <div class="logo">Noah.Cool 🎈</div>
+
+  <div class="stats">
+
+    <div class="stat">
+      SCORE
+      <b id="score">0</b>
+    </div>
+
+    <div class="stat">
+      COMBO
+      <b id="comboStat">0</b>
+    </div>
+
+    <div class="stat">
+      TIME
+      <b id="time">—</b>
+    </div>
+
+    <div class="stat">
+      BEST
+      <b id="best">0</b>
+    </div>
+
+  </div>
+
+</header>
+
+<div id="game" class="classic">
+
+  <div class="cloud cloud1">☁️</div>
+  <div class="cloud cloud2">☁️</div>
+
+  <div id="combo"></div>
+
+  <div id="feverBar">
+    <div id="feverFill"></div>
+  </div>
+
+  <div id="feverText">🔥 FEVER MODE 🔥</div>
+
+  <div id="message"></div>
+
+  <!-- START -->
+
+  <div class="overlay" id="startScreen">
+
+    <div class="card">
+
+      <h1>🎈 Pop the Balloons</h1>
+
+      <p>
+        Choose a mode and pop as many balloons as possible.
+      </p>
+
+      <div class="modes">
+
+        <div class="mode" onclick="startGame('classic')">
+          <strong>🎈 Classic</strong>
+          <small>30 seconds • Balanced gameplay</small>
+        </div>
+
+        <div class="mode" onclick="startGame('blitz')">
+          <strong>⚡ Blitz</strong>
+          <small>15 seconds • Everything moves faster</small>
+        </div>
+
+        <div class="mode" onclick="startGame('endless')">
+          <strong>♾️ Endless</strong>
+          <small>No timer • You have 3 lives</small>
+        </div>
+
+        <div class="mode" onclick="startGame('precision')">
+          <strong>🎯 Precision</strong>
+          <small>Smaller balloons • Accuracy matters</small>
+        </div>
+
+      </div>
+
+      <p style="margin-top:20px;font-size:13px">
+        💡 There might be some secrets hidden in this game...
+      </p>
+
+    </div>
+
+  </div>
+
+  <!-- END -->
+
+  <div class="overlay" id="endScreen">
+
+    <div class="card">
+
+      <h1 id="endTitle">🎉 Time's Up!</h1>
+
+      <div class="finalScore" id="finalScore">0</div>
+
+      <p id="resultText"></p>
+
+      <button onclick="restartGame()">Play Again</button>
+
+      <br>
+
+      <button class="secondary" onclick="showMenu()">
+        Change Mode
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+/* =========================
+   GAME STATE
+========================= */
+
+let score = 0;
+let combo = 0;
+let time = 30;
+let lives = 3;
+
+let fever = 0;
+let feverActive = false;
+
+let playing = false;
+let mode = "classic";
+
+let timer;
+let spawnTimer;
+
+let rainbowActive = false;
+let speedActive = false;
+let freezeActive = false;
+
+let best =
+  Number(localStorage.getItem("balloonBest")) || 0;
+
+document.getElementById("best").textContent = best;
+
+
+/* =========================
+   SECRET EASTER EGG
+========================= */
+
+let secretKeys = [];
+const secretCode = ["n","o","a","h"];
+
+document.addEventListener("keydown", e => {
+
+  secretKeys.push(e.key.toLowerCase());
+
+  if(secretKeys.length > secretCode.length){
+    secretKeys.shift();
+  }
+
+  if(secretKeys.join("") === secretCode.join("")){
+
+    if(!playing) return;
+
+    showMessage("👀 SECRET!");
+
+    for(let i=0;i<8;i++){
+      setTimeout(() => {
+        spawnSpecial("secret");
+      },i*100);
+    }
+
+    secretKeys=[];
+  }
+});
+
+
+/* =========================
+   START
+========================= */
+
+function startGame(selectedMode){
+
+  mode=selectedMode;
+
+  score=0;
+  combo=0;
+  fever=0;
+  feverActive=false;
+  rainbowActive=false;
+  speedActive=false;
+  freezeActive=false;
+
+  lives=3;
+
+  if(mode==="classic"){
+    time=30;
+  }
+
+  if(mode==="blitz"){
+    time=15;
+  }
+
+  if(mode==="endless"){
+    time=0;
+  }
+
+  if(mode==="precision"){
+    time=30;
+  }
+
+  playing=true;
+
+  document.getElementById("startScreen").style.display="none";
+  document.getElementById("endScreen").style.display="none";
+
+  document.getElementById("game").className=mode;
+
+  updateUI();
+
+  document.querySelectorAll(".balloon")
+    .forEach(b=>b.remove());
+
+  clearInterval(timer);
+  clearTimeout(spawnTimer);
+
+  if(mode!=="endless"){
+
+    timer=setInterval(()=>{
+
+      time--;
+
+      updateUI();
+
+      if(time<=0){
+        endGame();
+      }
+
+    },1000);
+
+  }
+
+  spawnLoop();
+}
+
+
+/* =========================
+   SPAWNING
+========================= */
+
+function spawnLoop(){
+
+  if(!playing) return;
+
+  spawnBalloon();
+
+  let delay;
+
+  if(mode==="blitz"){
+    delay=220+Math.random()*250;
+  }
+  else if(mode==="precision"){
+    delay=450+Math.random()*500;
+  }
+  else{
+    delay=350+Math.random()*500;
+  }
+
+  if(feverActive){
+    delay*=.55;
+  }
+
+  spawnTimer=setTimeout(spawnLoop,delay);
+}
+
+
+function spawnBalloon(){
+
+  if(!playing) return;
+
+  let balloon=document.createElement("div");
+
+  balloon.className="balloon";
+
+  let chance=Math.random();
+
+  let type="normal";
+
+  if(chance<.035) type="rainbow";
+  else if(chance<.075) type="freeze";
+  else if(chance<.115) type="speed";
+  else if(chance<.15) type="heart";
+  else if(chance<.20) type="bomb";
+  else if(chance<.27) type="gold";
+
+  balloon.classList.add(type);
+
+  balloon.dataset.type=type;
+
+  if(mode==="precision"){
+    balloon.style.width="45px";
+    balloon.style.height="55px";
+  }
+
+  balloon.style.left=
+    Math.random()*(window.innerWidth-80)+"px";
+
+  let duration;
+
+  if(mode==="blitz"){
+    duration=3+Math.random()*2;
+  }
+  else{
+    duration=5+Math.random()*4;
+  }
+
+  if(speedActive) duration*=.55;
+
+  if(freezeActive) duration*=1.8;
+
+  balloon.style.animationDuration=duration+"s";
+
+  balloon.onclick=()=>popBalloon(balloon);
+
+  game.appendChild(balloon);
+
+  setTimeout(()=>{
+    if(balloon.parentNode){
+      balloon.remove();
+
+      if(mode==="endless" && playing){
+        lives--;
+
+        combo=0;
+
+        updateUI();
+
+        if(lives<=0){
+          endGame();
+        }
+      }
+    }
+  },(duration+1)*1000);
+}
+
+
+function spawnSpecial(type){
+
+  if(!playing) return;
+
+  let balloon=document.createElement("div");
+
+  balloon.className="balloon "+type;
+
+  balloon.dataset.type=type;
+
+  balloon.style.left=
+    Math.random()*(window.innerWidth-80)+"px";
+
+  balloon.style.animationDuration="4s";
+
+  balloon.onclick=()=>popBalloon(balloon);
+
+  game.appendChild(balloon);
+
+  setTimeout(()=>balloon.remove(),5000);
+}
+
+
+/* =========================
+   POPPING
+========================= */
+
+function popBalloon(balloon){
+
+  if(!playing) return;
+
+  let type=balloon.dataset.type;
+
+  balloon.classList.add("pop");
+
+  setTimeout(()=>balloon.remove(),180);
+
+  if(type==="bomb"){
+
+    score=Math.max(0,score-3);
+
+    combo=0;
+
+    fever=Math.max(0,fever-20);
+
+    showMessage("💥 -3");
+
+  }
+
+  else if(type==="gold"){
+
+    addPoints(5);
+
+    combo++;
+
+    showMessage("⭐ +5");
+
+  }
+
+  else if(type==="heart"){
+
+    addPoints(2);
+
+    combo++;
+
+    if(mode==="endless"){
+      lives=Math.min(5,lives+1);
+    }
+    else{
+      time+=5;
+    }
+
+    showMessage("❤️ +5 SEC");
+
+  }
+
+  else if(type==="speed"){
+
+    addPoints(2);
+
+    combo++;
+
+    speedActive=true;
+
+    showMessage("⚡ SPEED!");
+
+    setTimeout(()=>{
+      speedActive=false;
+    },5000);
+
+  }
+
+  else if(type==="freeze"){
+
+    addPoints(2);
+
+    combo++;
+
+    freezeActive=true;
+
+    showMessage("🧊 FREEZE!");
+
+    setTimeout(()=>{
+      freezeActive=false;
+    },5000);
+
+  }
+
+  else if(type==="rainbow"){
+
+    addPoints(5);
+
+    combo++;
+
+    rainbowActive=true;
+
+    showMessage("🌈 2X POINTS!");
+
+    setTimeout(()=>{
+      rainbowActive=false;
+    },7000);
+
+  }
+
+  else if(type==="secret"){
+
+    score+=25;
+
+    combo+=5;
+
+    showMessage("🕵️ +25 SECRET!");
+
+  }
+
+  else{
+
+    addPoints(1);
+
+    combo++;
+
+    showMessage("+1");
+
+  }
+
+  /* COMBO BONUS */
+
+  if(combo>=5 && combo%5===0){
+
+    let bonus=combo>=15?5:2;
+
+    score+=bonus;
+
+    showMessage("🔥 COMBO +"+bonus);
+
+  }
+
+  /* FEVER */
+
+  fever+=4;
+
+  if(fever>=100 && !feverActive){
+
+    activateFever();
+
+  }
+
+  updateUI();
+
+}
+
+
+/* =========================
+   POINTS
+========================= */
+
+function addPoints(amount){
+
+  if(rainbowActive){
+    amount*=2;
+  }
+
+  if(feverActive){
+    amount*=2;
+  }
+
+  score+=amount;
+}
+
+
+/* =========================
+   FEVER
+========================= */
+
+function activateFever(){
+
+  fever=100;
+  feverActive=true;
+
+  document.body.classList.add("feverMode");
+
+  showMessage("🔥 FEVER MODE!");
+
+  setTimeout(()=>{
+
+    feverActive=false;
+    fever=0;
+
+    document.body.classList.remove("feverMode");
+
+    updateUI();
+
+  },10000);
+}
+
+
+/* =========================
+   UI
+========================= */
+
+function updateUI(){
+
+  document.getElementById("score").textContent=score;
+
+  document.getElementById("comboStat").textContent=combo;
+
+  document.getElementById("time").textContent=
+    mode==="endless"
+      ? "❤️ "+lives
+      : time;
+
+  document.getElementById("best").textContent=best;
+
+  document.getElementById("combo").textContent=
+    combo>=3
+      ? "🔥 "+combo+" COMBO"
+      : "";
+
+  document.getElementById("feverFill").style.width=
+    Math.min(fever,100)+"%";
+}
+
+
+/* =========================
+   MESSAGES
+========================= */
+
+function showMessage(text){
+
+  const message=document.getElementById("message");
+
+  message.textContent=text;
+
+  message.classList.remove("messageShow");
+
+  void message.offsetWidth;
+
+  message.classList.add("messageShow");
+}
+
+
+/* =========================
+   END GAME
+========================= */
+
+function endGame(){
+
+  if(!playing) return;
+
+  playing=false;
+
+  clearInterval(timer);
+  clearTimeout(spawnTimer);
+
+  document.querySelectorAll(".balloon")
+    .forEach(b=>b.remove());
+
+  if(score>best){
+
+    best=score;
+
+    localStorage.setItem(
+      "balloonBest",
+      best
+    );
+
+    document.getElementById("endTitle").textContent=
+      "🏆 NEW HIGH SCORE!";
+
+  }
+  else{
+
+    document.getElementById("endTitle").textContent=
+      mode==="endless"
+        ? "💥 Game Over!"
+        : "🎉 Time's Up!";
+
+  }
+
+  document.getElementById("finalScore").textContent=
+    score;
+
+  document.getElementById("resultText").textContent=
+    "You scored "+score+
+    " points with a "+combo+
+    " balloon combo.";
+
+  document.getElementById("endScreen").style.display=
+    "flex";
+
+  updateUI();
+}
+
+
+/* =========================
+   MENU
+========================= */
+
+function showMenu(){
+
+  playing=false;
+
+  clearInterval(timer);
+  clearTimeout(spawnTimer);
+
+  document.querySelectorAll(".balloon")
+    .forEach(b=>b.remove());
+
+  document.getElementById("endScreen").style.display="none";
+
+  document.getElementById("startScreen").style.display="flex";
+
+  document.getElementById("game").className="classic";
+}
+
+
+function restartGame(){
+
+  startGame(mode);
+
+}
+
+</script>
+
+</body>
+</html>
