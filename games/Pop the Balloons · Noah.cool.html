@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pop the Balloons · Noah.cool</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap">
+<style>
+:root{
+  --sky:#cdeeff; --sky2:#fdf6e3; --ink:#23224a; --card:#ffffffcc; --muted:#5d5c86;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--sky:#1a1b4b; --sky2:#3b2a63; --ink:#f4f1ff; --card:#ffffff1f; --muted:#b9b6e6;}
+}
+:root[data-theme="dark"]{--sky:#1a1b4b; --sky2:#3b2a63; --ink:#f4f1ff; --card:#ffffff1f; --muted:#b9b6e6;}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  color:var(--ink); background:linear-gradient(180deg,var(--sky) 0%,var(--sky2) 100%);
+  overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:manipulation;
+}
+header{
+  position:fixed; top:env(safe-area-inset-top,0px); left:0; right:0; z-index:5;
+  display:flex; justify-content:space-between; align-items:flex-start; gap:12px;
+  padding:16px 20px; pointer-events:none;
+}
+.title{font-size:clamp(22px,4vw,34px); font-weight:700; line-height:1.1; margin:0}
+.sub{font-size:15px; color:var(--muted); margin:4px 0 0}
+.stats{display:flex; gap:10px; pointer-events:auto}
+.stat{background:var(--card); backdrop-filter:blur(6px); border-radius:16px; padding:8px 14px; text-align:center; min-width:76px}
+.stat b{display:block; font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1}
+.stat span{font-size:13px; color:var(--muted)}
+#field{position:fixed; inset:0; overflow:hidden}
+.balloon{
+  position:absolute; width:var(--w); height:calc(var(--w)*1.22); cursor:pointer;
+  background:var(--c); border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;
+  box-shadow:inset -10px -12px 0 #0000001f; will-change:transform;
+  -webkit-tap-highlight-color:transparent;
+}
+.balloon::before{ /* shine */
+  content:""; position:absolute; top:14%; left:18%; width:18%; height:26%;
+  background:#ffffff88; border-radius:50%; transform:rotate(20deg);
+}
+.balloon::after{ /* knot + string */
+  content:""; position:absolute; left:50%; top:100%; width:2px; height:calc(var(--w)*.9);
+  background:linear-gradient(var(--ink),#0000); opacity:.45; transform:translateX(-50%);
+}
+.knot{position:absolute; left:50%; top:calc(100% - 3px); width:10px; height:9px; background:var(--c); filter:brightness(.8);
+  clip-path:polygon(50% 0,100% 100%,0 100%); transform:translateX(-50%)}
+.gold{box-shadow:inset -10px -12px 0 #0000001f,0 0 22px 6px #ffd95a99}
+.tag{position:absolute; inset:0; pointer-events:none}
+.tag svg{width:100%; height:100%; overflow:visible}
+.tag path{fill:none; stroke:#23224a; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; opacity:.7}
+.rainbow{background:linear-gradient(135deg,#ff5d73,#ffb627,#4cc9a0,#4d96ff,#b46bff)}
+.armor{box-shadow:inset -10px -12px 0 #0000001f,0 0 0 4px #8d93a8,0 0 0 6px #23224a55}
+.split .tag::before{content:""; position:absolute; left:50%; top:10%; bottom:14%; border-left:3px dashed #fffa}
+.dodge .tag b{position:absolute; top:34%; width:22%; height:18%; border-radius:50%; background:radial-gradient(circle at 68% 60%,#23224a 0 32%,#fff 36%)}
+.dodge .tag b:first-child{left:20%}
+.dodge .tag b:last-child{right:20%}
+.ring{position:absolute; left:0; top:0; width:680px; height:680px; border:6px solid; border-radius:50%; pointer-events:none; z-index:2}
+.bit{position:absolute; border-radius:50%; pointer-events:none; z-index:3}
+.pop{position:absolute; font-weight:700; font-size:22px; pointer-events:none; z-index:4; color:var(--ink)}
+#toast{
+  position:fixed; left:50%; bottom:calc(64px + env(safe-area-inset-bottom,0px)); transform:translate(-50%,20px);
+  background:var(--ink); color:var(--sky); padding:10px 20px; border-radius:999px; font-weight:600; font-size:18px;
+  opacity:0; transition:opacity .25s,transform .25s; pointer-events:none; z-index:6; white-space:nowrap;
+}
+#toast.show{opacity:1; transform:translate(-50%,0)}
+footer{position:fixed; bottom:calc(14px + env(safe-area-inset-bottom,0px)); left:0; right:0; z-index:5; display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:10px}
+button{
+  font:inherit; font-weight:600; font-size:15px; color:var(--ink); background:var(--card); backdrop-filter:blur(6px);
+  border:0; border-radius:999px; padding:8px 16px; cursor:pointer;
+}
+button:hover,button.on{background:var(--ink); color:var(--sky)}
+.modes{display:flex; gap:6px; background:var(--card); border-radius:999px; padding:4px}
+.modes button{background:none; padding:6px 14px}
+button:focus-visible{outline:3px solid var(--ink); outline-offset:2px}
+@media (max-width:560px){ header{flex-direction:column} .sub{display:none} }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 class="title">Pop the balloons</h1>
+    <p class="sub">They’re getting away. Don’t let them.</p>
+  </div>
+  <div class="stats" aria-live="polite">
+    <div class="stat"><b id="popped">0</b><span>Popped</span></div>
+    <div class="stat"><b id="escaped">0</b><span>Got away</span></div>
+    <div class="stat"><b id="total">0</b><span>All time</span></div>
+  </div>
+</header>
+<div id="field" aria-label="Balloon field"></div>
+<div id="toast" role="status"></div>
+<footer>
+  <div class="modes" role="group" aria-label="Game mode">
+    <button data-mode="classic" class="on" aria-pressed="true">Classic</button>
+    <button data-mode="precision" aria-pressed="false">Precision</button>
+    <button data-mode="speed" aria-pressed="false">Speed</button>
+  </div>
+  <button id="snd" aria-pressed="true">Sound on</button>
+  <button id="reset">Reset</button>
+</footer>
+
+<script>
+(function(){
+  var field=document.getElementById('field'), toast=document.getElementById('toast');
+  var el={popped:document.getElementById('popped'),escaped:document.getElementById('escaped'),total:document.getElementById('total')};
+  var colors=['#ff5d73','#ffb627','#4cc9a0','#4d96ff','#b46bff','#ff8fab','#ff7b3a'];
+  var popped=0, escaped=0, total=0, soundOn=true, balloons=[], last=0, spawnT=0, combo=0, comboT=0, toastT=0;
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var modes={
+    classic:{size:1,speed:1,gap:1,msg:'Classic. Take your time.'},
+    precision:{size:.5,speed:1,gap:.8,msg:'Precision. Tiny balloons, steady aim.'},
+    speed:{size:1,speed:2.2,gap:.55,msg:'Speed. Everything is faster.'}
+  };
+  var mode=modes.classic, mx=-999, my=-999, seen={};
+  var hints={gold:'Gold balloon! Worth 5.',rainbow:'Rainbow balloon: pops nearby balloons of the busiest color.',armor:'Armored balloon: takes 3 hits.',split:'Splitter: pops into two smaller balloons.',dodge:'Sneaky one: it dodges your cursor.'};
+  document.addEventListener('pointermove',function(e){ if(e.pointerType!=='touch'){ mx=e.clientX; my=e.clientY; } });
+  var milestones={10:'Warming up.',25:'Pop pop pop.',50:'Balloon menace.',100:'Certified popper.',250:'There are no balloons left in the sky.',500:'Legend.',1000:'Please go outside.'};
+
+  try{ total=parseInt(localStorage.getItem('noah-balloons-total'),10)||0; }catch(e){}
+  el.total.textContent=total;
+
+  var ctx=null;
+  function audio(){ if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return ctx; }
+  function sound(gold){
+    if(!soundOn) return; var a=audio(); if(!a) return;
+    var t=a.currentTime, len=Math.floor(a.sampleRate*.12), buf=a.createBuffer(1,len,a.sampleRate), d=buf.getChannelData(0);
+    for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+    var s=a.createBufferSource(); s.buffer=buf;
+    var f=a.createBiquadFilter(); f.type='highpass'; f.frequency.value=gold?1800:900;
+    var g=a.createGain(); g.gain.value=.5;
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
+    if(gold){ var o=a.createOscillator(), og=a.createGain(); o.frequency.setValueAtTime(660,t); o.frequency.exponentialRampToValueAtTime(1320,t+.15);
+      og.gain.setValueAtTime(.2,t); og.gain.exponentialRampToValueAtTime(.001,t+.25); o.connect(og); og.connect(a.destination); o.start(t); o.stop(t+.25); }
+  }
+
+  function say(msg){ toast.textContent=msg; toast.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){toast.classList.remove('show')},2200); }
+  function save(){ try{ localStorage.setItem('noah-balloons-total',total); }catch(e){} }
+
+  function spawn(){
+    var W=field.clientWidth, H=field.clientHeight;
+    var w=Math.max(54, Math.min(110, W*.09))*(0.75+Math.random()*.6)*mode.size;
+    var r=Math.random(), type=r<.06?'gold':r<.11?'rainbow':r<.19?'armor':r<.27?'split':r<.34?'dodge':'normal', gold=type==='gold';
+    var b=document.createElement('div'); b.className='balloon '+type;
+    b.style.setProperty('--w',w+'px'); var col=gold?'#ffd23f':colors[Math.floor(Math.random()*colors.length)]; b.style.setProperty('--c',col);
+    var k=document.createElement('i'); k.className='knot'; b.appendChild(k);
+    var tag=document.createElement('span'); tag.className='tag';
+    if(type==='armor') tag.innerHTML='<svg viewBox="0 0 100 122"></svg>';
+    if(type==='dodge') tag.innerHTML='<b></b><b></b>';
+    b.appendChild(tag);
+    if(type!=='normal' && !seen[type]){ seen[type]=1; say(hints[type]); }
+    var o={el:b,x:Math.random()*(W-w), y:H+20, w:w, gold:gold, col:col, type:type, hp:type==='armor'?3:1, speed:(60+Math.random()*60+Math.min(popped,200)*.5)*(gold?1.5:1)*mode.speed,
+           ph:Math.random()*6.28, sway:10+Math.random()*18, dead:false};
+    b.addEventListener('pointerdown',function(e){ e.preventDefault(); burst(o,e.clientX,e.clientY); });
+    field.appendChild(b); balloons.push(o);
+  }
+
+  function cen(o){ return {x:o.x+o.w/2+(reduce?0:Math.sin(o.ph)*o.sway), y:o.y+o.w*.61}; }
+  function tick(){
+    if(!soundOn) return; var a=audio(); if(!a) return;
+    var t=a.currentTime, os=a.createOscillator(), g=a.createGain();
+    os.type='square'; os.frequency.setValueAtTime(420,t); os.frequency.exponentialRampToValueAtTime(160,t+.08);
+    g.gain.setValueAtTime(.12,t); g.gain.exponentialRampToValueAtTime(.001,t+.1);
+    os.connect(g); g.connect(a.destination); os.start(t); os.stop(t+.1);
+  }
+  function hit(o){
+    o.hp--; tick();
+    var s=o.el.querySelector('svg');
+    if(s) s.insertAdjacentHTML('beforeend', o.hp===2?'<path d="M50 8L44 28L54 40L46 58"/>':'<path d="M50 40L66 52L62 70M44 28L28 36"/>');
+    if(!reduce) o.el.animate([{filter:'brightness(1.7)'},{filter:'brightness(1)'}],{duration:200});
+  }
+  function kids(o){
+    var c=cen(o);
+    [-1,1].forEach(function(d){
+      var w=o.w*.62, b=document.createElement('div'); b.className='balloon normal';
+      b.style.setProperty('--w',w+'px'); b.style.setProperty('--c',o.col);
+      var k=document.createElement('i'); k.className='knot'; b.appendChild(k);
+      var n={el:b,x:Math.max(0,Math.min(field.clientWidth-w,c.x-w/2+d*w*.4)),y:o.y+o.w*.1,w:w,gold:false,col:o.col,type:'normal',hp:1,speed:o.speed*1.15,ph:Math.random()*6.28,sway:10+Math.random()*10,dead:false,vx:d*220};
+      b.addEventListener('pointerdown',function(e){ e.preventDefault(); burst(n,e.clientX,e.clientY); });
+      field.appendChild(b); balloons.push(n);
+    });
+  }
+  function chain(o){
+    var c=cen(o), near=balloons.filter(function(b){ if(b.dead||b===o||b.type==='rainbow') return false; var p=cen(b); return Math.hypot(p.x-c.x,p.y-c.y)<340; });
+    var ring=document.createElement('div'); ring.className='ring'; ring.style.borderColor='#b46bff'; field.appendChild(ring);
+    var ra=ring.animate([{transform:'translate('+(c.x-340)+'px,'+(c.y-340)+'px) scale(.1)',opacity:1},{transform:'translate('+(c.x-340)+'px,'+(c.y-340)+'px) scale(1)',opacity:0}],{duration:reduce?200:500,easing:'ease-out'});
+    ra.onfinish=function(){ ring.remove(); };
+    if(!near.length) return;
+    var cnt={}, best=null;
+    near.forEach(function(b){ cnt[b.col]=(cnt[b.col]||0)+1; if(!best||cnt[b.col]>cnt[best]) best=b.col; });
+    ring.style.borderColor=best;
+    near.filter(function(b){ return b.col===best; }).forEach(function(b,i){
+      setTimeout(function(){ if(!b.dead){ var p=cen(b); burst(b,p.x,p.y,true); } }, 70*(i+1));
+    });
+  }
+  function burst(o,cx,cy,force){
+    if(o.dead) return;
+    if(o.hp>1 && !force){ hit(o); return; }
+    o.dead=true; o.el.remove();
+    if(o.type==='split') kids(o);
+    if(o.type==='rainbow') chain(o);
+    popped++; total++;
+    var pts=o.gold?5:1;
+    if(o.gold){ popped+=4; total+=4; }
+    combo++; clearTimeout(comboT); comboT=setTimeout(function(){combo=0},900);
+    el.popped.textContent=popped; el.total.textContent=total; save();
+    sound(o.gold);
+    var c=getComputedStyle(o.el).getPropertyValue('--c');
+    if(!reduce){
+      for(var i=0;i<14;i++){
+        var p=document.createElement('div'); p.className='bit'; var s=5+Math.random()*7;
+        p.style.cssText+='width:'+s+'px;height:'+s+'px;background:'+c+';left:'+cx+'px;top:'+cy+'px';
+        field.appendChild(p);
+        var ang=Math.random()*6.28, dist=40+Math.random()*70;
+        var an=p.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+Math.cos(ang)*dist+'px,'+(Math.sin(ang)*dist+30)+'px) scale(.2)',opacity:0}],{duration:500+Math.random()*250,easing:'cubic-bezier(.2,.7,.3,1)'});
+        an.onfinish=(function(n){return function(){n.remove()}})(p);
+      }
+    }
+    var t=document.createElement('div'); t.className='pop'; t.textContent=o.gold?'+5':(combo>2?'x'+combo:'pop!');
+    t.style.left=(cx-16)+'px'; t.style.top=(cy-30)+'px'; field.appendChild(t);
+    var ta=t.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-40px)',opacity:0}],{duration:reduce?300:700});
+    ta.onfinish=function(){t.remove()};
+    for(var m in milestones){ if(popped>=+m && popped-pts<+m){ say(popped+' popped. '+milestones[m]); } }
+  }
+
+  function frame(ts){
+    var dt=Math.min((ts-last)/1000,.1); last=ts;
+    var H=field.clientHeight;
+    spawnT-=dt;
+    if(spawnT<=0){ spawn(); spawnT=Math.max(.28, 1.1-popped*.006)*mode.gap*(0.6+Math.random()*.8); }
+    for(var i=balloons.length-1;i>=0;i--){
+      var o=balloons[i];
+      if(o.dead){ balloons.splice(i,1); continue; }
+      o.y-=o.speed*dt; o.ph+=dt*1.6;
+      if(o.vx){ o.x+=o.vx*dt; o.vx*=Math.pow(.02,dt); if(Math.abs(o.vx)<5) o.vx=0; o.x=Math.max(0,Math.min(field.clientWidth-o.w,o.x)); }
+      if(o.type==='dodge'){
+        var dcx=o.x+o.w/2, dcy=o.y+o.w*.6, ddx=dcx-mx, ddy=dcy-my, dd=Math.hypot(ddx,ddy)||1;
+        if(dd<170){ var f=1-dd/170; o.x+=ddx/dd*420*f*dt; o.y+=ddy/dd*200*f*dt; o.x=Math.max(0,Math.min(field.clientWidth-o.w,o.x)); }
+      }
+      var sx=reduce?0:Math.sin(o.ph)*o.sway;
+      o.el.style.transform='translate('+(o.x+sx)+'px,'+o.y+'px) rotate('+(reduce?0:Math.sin(o.ph)*4)+'deg)';
+      if(o.y<-o.w*2.2){ o.dead=true; o.el.remove(); balloons.splice(i,1); escaped++; el.escaped.textContent=escaped; }
+    }
+    requestAnimationFrame(frame);
+  }
+  // balloons are positioned from the top-left of the field
+  field.style.position='fixed';
+  var st=document.createElement('style'); st.textContent='.balloon{left:0;top:0}.bit,.pop{left:0;top:0}'; document.head.appendChild(st);
+
+  var modeBtns=document.querySelectorAll('[data-mode]');
+  modeBtns.forEach(function(btn){
+    btn.addEventListener('click',function(){
+      mode=modes[btn.dataset.mode];
+      modeBtns.forEach(function(x){var on=x===btn; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on);});
+      popped=0; escaped=0; el.popped.textContent=0; el.escaped.textContent=0;
+      balloons.forEach(function(o){o.dead=true;o.el.remove()}); balloons=[]; spawnT=.3;
+      say(mode.msg);
+    });
+  });
+  document.getElementById('snd').addEventListener('click',function(){
+    soundOn=!soundOn; this.textContent=soundOn?'Sound on':'Sound off'; this.setAttribute('aria-pressed',soundOn);
+  });
+  document.getElementById('reset').addEventListener('click',function(){
+    popped=0; escaped=0; el.popped.textContent=0; el.escaped.textContent=0;
+    balloons.forEach(function(o){o.dead=true;o.el.remove()}); balloons=[]; say('Fresh start.');
+  });
+  document.addEventListener('pointerdown',function(){ audio(); },{once:true});
+
+  for(var i=0;i<4;i++){ spawn(); balloons[i].y=field.clientHeight*(0.2+Math.random()*.7); }
+  requestAnimationFrame(function(ts){ last=ts; frame(ts); });
+})();
+</script>
+</body>
+</html>
